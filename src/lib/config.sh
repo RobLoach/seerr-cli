@@ -83,7 +83,7 @@ seerr_config_validate() {
 ## when it doesn't exist; seerr_config_check reports that.
 seerr_config_locate() {
   local explicit=${args[--config]:-${SEERR_CONFIG:-}}
-  local candidate
+  local candidate candidates
 
   seerr_config_file=""
   if [[ -n $explicit ]]; then
@@ -91,12 +91,16 @@ seerr_config_locate() {
     return
   fi
 
-  while IFS= read -r candidate; do
+  # Read every candidate before checking them. Returning from a loop that
+  # reads seerr_config_candidates directly can leave its printf writing to a
+  # closed pipe, which prints "Broken pipe" to stderr.
+  mapfile -t candidates < <(seerr_config_candidates)
+  for candidate in "${candidates[@]}"; do
     if [[ -f $candidate ]]; then
       seerr_config_file=$candidate
       return
     fi
-  done < <(seerr_config_candidates)
+  done
 }
 
 ## Print the default config file locations, in the order they are searched.
